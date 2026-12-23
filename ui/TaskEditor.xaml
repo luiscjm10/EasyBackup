@@ -1,0 +1,52 @@
+<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Tarea de copia" Width="620" SizeToContent="Height" ResizeMode="NoResize"
+        WindowStartupLocation="CenterOwner" FontFamily="Segoe UI" FontSize="14" ShowInTaskbar="False">
+  <StackPanel Margin="18">
+    <TextBlock Text="Nombre" FontWeight="SemiBold"/>
+    <TextBox x:Name="TaskName" Margin="0,4,0,14" Padding="4"/>
+
+    <TextBlock Text="Carpetas que se van a copiar" FontWeight="SemiBold"/>
+    <TextBlock Text="Despliegue una carpeta y desmarque lo que no quiera copiar." Foreground="#666" FontSize="12"/>
+    <TreeView x:Name="Sources" Height="200" Margin="0,4,0,6"/>
+    <WrapPanel Margin="0,0,0,14">
+      <Button x:Name="AddSource" Content="Agregar carpeta…" Padding="10,4" Margin="0,0,8,0"/>
+      <Button x:Name="RemoveSource" Content="Quitar" Padding="10,4"/>
+    </WrapPanel>
+
+    <TextBlock Text="Destino en el disco externo" FontWeight="SemiBold"/>
+    <DockPanel Margin="0,4,0,14">
+      <Button x:Name="ChooseDest" DockPanel.Dock="Right" Content="Elegir…" Padding="10,4" Margin="8,0,0,0"/>
+      <TextBox x:Name="DestPath" IsReadOnly="True" Padding="4"/>
+    </DockPanel>
+
+    <TextBlock Text="Cuándo copiar (además del botón &quot;Copiar ahora&quot;)" FontWeight="SemiBold"/>
+    <CheckBox x:Name="Auto" Content="Automático: al detectar archivos nuevos o modificados" Margin="0,8,0,8"/>
+    <CheckBox x:Name="Scheduled" Content="Programado" Margin="0,0,0,8"/>
+    <StackPanel x:Name="SchedulePanel" Margin="24,0,0,0">
+      <WrapPanel Margin="0,0,0,8">
+        <RadioButton x:Name="ByInterval" Content="Cada" VerticalAlignment="Center"/>
+        <TextBox x:Name="Interval" Width="46" Margin="8,0"/>
+        <TextBlock Text="horas" VerticalAlignment="Center"/>
+      </WrapPanel>
+      <WrapPanel Margin="0,0,0,8">
+        <RadioButton x:Name="ByTime" Content="A las (formato 24 h, ej. 17:30)" VerticalAlignment="Center"/>
+        <TextBox x:Name="Time" Width="66" Margin="8,0"/>
+      </WrapPanel>
+      <WrapPanel x:Name="DaysPanel">
+        <CheckBox x:Name="Day1" Content="Lun" Margin="0,0,12,0"/>
+        <CheckBox x:Name="Day2" Content="Mar" Margin="0,0,12,0"/>
+        <CheckBox x:Name="Day3" Content="Mié" Margin="0,0,12,0"/>
+        <CheckBox x:Name="Day4" Content="Jue" Margin="0,0,12,0"/>
+        <CheckBox x:Name="Day5" Content="Vie" Margin="0,0,12,0"/>
+        <CheckBox x:Name="Day6" Content="Sáb" Margin="0,0,12,0"/>
+        <CheckBox x:Name="Day0" Content="Dom"/>
+      </WrapPanel>
+    </StackPanel>
+
+    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,18,0,0">
+      <Button x:Name="Save" Content="Guardar" IsDefault="True" Padding="20,6" Margin="0,0,8,0"/>
+      <Button Content="Cancelar" IsCancel="True" Padding="16,6"/>
+    </StackPanel>
+  </StackPanel>
+</Window>

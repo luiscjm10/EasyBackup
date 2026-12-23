@@ -1,0 +1,22 @@
+<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Bienvenida" Width="560" SizeToContent="Height" ResizeMode="NoResize"
+        WindowStartupLocation="CenterOwner" FontFamily="Segoe UI" FontSize="14" ShowInTaskbar="False" Background="White">
+  <StackPanel Margin="26">
+    <StackPanel Orientation="Horizontal" Margin="0,0,0,14">
+      <Image x:Name="Logo" Width="56" Height="56"/>
+      <StackPanel Margin="14,0,0,0" VerticalAlignment="Center">
+        <TextBlock Text="Bienvenido a EasyBackup" FontSize="20" FontWeight="SemiBold"/>
+        <TextBlock Text="Sus archivos, copiados al disco externo sin que tenga que acordarse." Foreground="#555" TextWrapping="Wrap" Width="420"/>
+      </StackPanel>
+    </StackPanel>
+
+    <TextBlock TextWrapping="Wrap" Margin="0,0,0,8"><Bold>Copia sola:</Bold> cuando usted lo pida, a las horas que programe o al detectar archivos nuevos o modificados.</TextBlock>
+    <TextBlock TextWrapping="Wrap" Margin="0,0,0,8"><Bold>Solo lo que cambió:</Bold> verifica cada archivo y guarda las versiones anteriores.</TextBlock>
+    <TextBlock TextWrapping="Wrap" Margin="0,0,0,8"><Bold>No borra copias:</Bold> si elimina un archivo en el PC, su copia se guarda en la carpeta _Borrados.</TextBlock>
+    <TextBlock TextWrapping="Wrap" Margin="0,0,0,8"><Bold>En segundo plano:</Bold> al cerrar la ventana queda junto al reloj y arranca con Windows.</TextBlock>
+    <TextBlock TextWrapping="Wrap" Margin="0,8,0,18"><Bold>Para empezar:</Bold> conecte el disco externo y cree una tarea en la pestaña Tareas.</TextBlock>
+
+    <Button x:Name="Start" Content="Empezar" IsDefault="True" IsCancel="True" HorizontalAlignment="Right" Padding="24,7"/>
+  </StackPanel>
+</Window>

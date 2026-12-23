@@ -13,7 +13,7 @@ El instalador no está firmado, así que Windows puede mostrar un aviso de Smart
 - Copia manual, programada o automática al detectar cambios.
 - Copia solo lo nuevo o modificado, y verifica cada archivo con SHA-256.
 - Árbol de carpetas para omitir las que no quieras copiar.
-- Lo borrado en el PC se guarda en `_Borrados`; las versiones anteriores, en `_Versiones`.
+- Lo borrado en el PC se guarda en `_Borrados`; las versiones anteriores, en `_Versiones`. Si quieres, `_Borrados` se vacía solo pasado el plazo que elijas.
 - Si renombras o mueves carpetas, reubica las copias en lugar de duplicarlas.
 - Reconoce el disco aunque cambie de letra.
 - Reanuda las copias pendientes después de un apagón o un reinicio.

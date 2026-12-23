@@ -33,6 +33,10 @@ En **Ajustes** vienen 3 versiones y 7 días: se guardan **todas** las versiones 
 
 Guardar muchas veces un archivo grande ocupa mucho espacio durante esos días; baje el número si el disco se llena.
 
+## Vaciar _Borrados
+
+Por defecto lo que está en `_Borrados` no se elimina nunca. Si en **Ajustes** pone un número de días en «Borrar de _Borrados», lo que lleve más tiempo allí se elimina **definitivamente**, con sus versiones, en la siguiente copia. El plazo cuenta desde que la app lo movió a `_Borrados`, y lo anota en `_Borrados.fechas.txt`; lo que ya estaba allí antes de la versión 1.1 empieza a contar desde la primera copia con ella.
+
 ## Renombrar y mover carpetas
 
 Si renombra o mueve archivos o carpetas, la app compara su contenido con las copias cuyo original ya no está y **mueve la copia** en el disco en lugar de duplicarla (con sus versiones anteriores). Si además editó el archivo, se copia como nuevo y la copia antigua se conserva. No limpia duplicados que ya existieran.

@@ -84,6 +84,12 @@
         <TextBlock TextWrapping="Wrap" Foreground="#666" FontSize="12" Margin="0,0,0,12" MaxWidth="560" HorizontalAlignment="Left"
                    Text="Durante esos días se guardan todas las versiones. Al vencer, se borran las antiguas y quedan las más recientes (el primer número). Si pone 0 en los días, solo quedan las más recientes."/>
         <WrapPanel Margin="0,0,0,10">
+          <TextBlock Text="Borrar de _Borrados después de (días, 0 = nunca):" Width="390" VerticalAlignment="Center"/>
+          <TextBox x:Name="KeepDeletedDays" Width="60"/>
+        </WrapPanel>
+        <TextBlock TextWrapping="Wrap" Foreground="#666" FontSize="12" Margin="0,0,0,12" MaxWidth="560" HorizontalAlignment="Left"
+                   Text="Con un número mayor que 0, lo que lleve más de esos días en _Borrados se elimina del disco para siempre, junto con sus versiones."/>
+        <WrapPanel Margin="0,0,0,10">
           <TextBlock Text="Avisar tras estos días sin copia completa:" Width="390" VerticalAlignment="Center"/>
           <TextBox x:Name="WarnDays" Width="60"/>
         </WrapPanel>

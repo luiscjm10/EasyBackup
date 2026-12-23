@@ -361,6 +361,7 @@ namespace RespaldoContable
             {
                 KeepVersions = settings.KeepVersions,
                 KeepDailyDays = settings.KeepDailyDays,
+                KeepDeletedDays = settings.KeepDeletedDays,
                 Cancelled = () => stopping || stopRunning
             };
             // Se anota antes de copiar: si se va la luz o se reinicia el PC, se reanuda al encender.

@@ -15,7 +15,7 @@ using Wpf = System.Windows;
 [assembly: AssemblyProduct("EasyBackup")]
 [assembly: AssemblyCompany("luiscjm10")]
 [assembly: AssemblyCopyright("Desarrollado por luiscjm10 - github.com/luiscjm10")]
-[assembly: AssemblyVersion("1.0.0.0")]
+[assembly: AssemblyVersion("1.1.0.0")]
 
 namespace RespaldoContable
 {

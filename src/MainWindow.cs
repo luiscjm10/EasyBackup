@@ -165,6 +165,7 @@ namespace RespaldoContable
             Get<CheckBox>(window, "Notifications").IsChecked = settings.Notifications;
             Get<TextBox>(window, "KeepVersions").Text = settings.KeepVersions.ToString();
             Get<TextBox>(window, "KeepDailyDays").Text = settings.KeepDailyDays.ToString();
+            Get<TextBox>(window, "KeepDeletedDays").Text = settings.KeepDeletedDays.ToString();
             Get<TextBox>(window, "WarnDays").Text = settings.WarnDays.ToString();
             Get<TextBox>(window, "ReviewMinutes").Text = settings.ReviewMinutes.ToString();
         }
@@ -623,6 +624,8 @@ namespace RespaldoContable
 
             object label = button == null ? null : button.Content;
             if (button != null) { button.IsEnabled = false; button.Content = "Calculando…"; }
+            int keepDeleted;
+            lock (store.Sync) keepDeleted = store.Config.Settings.KeepDeletedDays;
             System.Threading.ThreadPool.QueueUserWorkItem(state =>
             {
                 RunResult scan = null;
@@ -630,7 +633,7 @@ namespace RespaldoContable
                 string error = null;
                 try
                 {
-                    scan = new BackupEngine { ScanOnly = true }.Run(task, path);
+                    scan = new BackupEngine { ScanOnly = true, KeepDeletedDays = keepDeleted }.Run(task, path);
                     VolumeInfo volume = Volumes.Of(path);
                     if (volume != null) free = volume.Free;
                 }
@@ -656,6 +659,7 @@ namespace RespaldoContable
                     string warning = free >= 0 && scan.Bytes > free ? "\n\nNo hay espacio suficiente: no se copiará todo." : "";
                     string moved = scan.Moved == 0 ? "" : "\n" + scan.Moved + " archivos cambiaron de nombre o de lugar: se reubican en el disco sin copiarlos.";
                     if (scan.Deleted > 0) moved += "\n" + scan.Deleted + " archivos ya no están en el PC: su copia pasa a _Borrados.";
+                    if (scan.Purged > 0) moved += "\n" + scan.Purged + " archivos de _Borrados superaron el plazo: se eliminarán definitivamente.";
                     if (!Ask(task.Name + "\n\nSe van a copiar " + scan.Copied + " archivos (" + Text.Size(scan.Bytes) + ")." + moved + "\n" + total + warning + "\n\n¿Copiar ahora?")) return;
                     if (otherFolder == null) scheduler.CopyNow(id);
                     else scheduler.CopyToOther(id, otherFolder);
@@ -725,13 +729,14 @@ namespace RespaldoContable
 
         void SaveSettings()
         {
-            int versions, daily, warn, review;
+            int versions, daily, deleted, warn, review;
             if (!int.TryParse(Get<TextBox>(window, "KeepVersions").Text, out versions) || versions < 1
                 || !int.TryParse(Get<TextBox>(window, "KeepDailyDays").Text, out daily) || daily < 0
+                || !int.TryParse(Get<TextBox>(window, "KeepDeletedDays").Text, out deleted) || deleted < 0 || deleted > 36500
                 || !int.TryParse(Get<TextBox>(window, "WarnDays").Text, out warn) || warn < 1
                 || !int.TryParse(Get<TextBox>(window, "ReviewMinutes").Text, out review) || review < 1)
             {
-                Say("Revise los números: deben ser enteros positivos (los días de versiones pueden ser 0).");
+                Say("Revise los números: deben ser enteros positivos (los días de versiones y de _Borrados pueden ser 0).");
                 return;
             }
             lock (store.Sync)
@@ -741,6 +746,7 @@ namespace RespaldoContable
                 s.Notifications = Get<CheckBox>(window, "Notifications").IsChecked == true;
                 s.KeepVersions = versions;
                 s.KeepDailyDays = daily;
+                s.KeepDeletedDays = deleted;
                 s.WarnDays = warn;
                 s.ReviewMinutes = review;
                 store.Save();

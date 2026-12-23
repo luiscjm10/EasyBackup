@@ -4,6 +4,7 @@ using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Security.Cryptography;
+using System.Text;
 using System.Text.RegularExpressions;
 
 namespace RespaldoContable
@@ -17,7 +18,8 @@ namespace RespaldoContable
         public int Moved;            // renombrados o movidos: se reubican sin volver a copiar
         public int Unchanged;
         public int Deleted;          // borrados en el PC: su copia pasa a _Borrados
-        public int Changes { get { return Copied + Moved + Deleted; } }
+        public int Purged;           // eliminados de _Borrados porque vencio su plazo
+        public int Changes { get { return Copied + Moved + Deleted + Purged; } }
         public long Bytes;
         public int Found;            // archivos en las carpetas de origen
         public long FoundBytes;
@@ -32,6 +34,7 @@ namespace RespaldoContable
             if (Copied > 0) parts.Add(Copied + " archivo(s) copiados");
             if (Moved > 0) parts.Add(Moved + " archivo(s) reubicados");
             if (Deleted > 0) parts.Add(Deleted + " movido(s) a _Borrados");
+            if (Purged > 0) parts.Add(Purged + " eliminado(s) de _Borrados por antigüedad");
             string text = parts.Count == 0 ? "Sin cambios" : string.Join(", ", parts);
             if (Status == RunStatus.DiskFull) return "Disco lleno. " + text;
             if (Problems.Count > 0) return text + ", " + Problems.Count + " pendiente(s) o con error";
@@ -138,6 +141,7 @@ namespace RespaldoContable
 
         public int KeepVersions = 3;
         public int KeepDailyDays = 7;
+        public int KeepDeletedDays;  // 0 = lo de _Borrados no se elimina nunca
         public Func<bool> Cancelled = () => false;
         public CopyProgress Status = new CopyProgress();
         public bool ScanOnly;        // solo calcular lo que se copiaria, sin escribir nada
@@ -276,8 +280,9 @@ namespace RespaldoContable
                     result.Moved++;
                     if (!match.Deleted) relocated++;
                 }
-                Sweep(task, taskRoot, new HashSet<long>(), result, false);
+                Sweep(task, taskRoot, new HashSet<long>(), result, false, null);
                 result.Deleted = Math.Max(0, result.Deleted - relocated);
+                PurgeDeleted(task, taskRoot, new HashSet<string>(), result, false);
                 return result;
             }
 
@@ -326,7 +331,9 @@ namespace RespaldoContable
             }
 
             // Al final, para que lo renombrado ya se haya reubicado.
-            Sweep(task, taskRoot, failedSizes, result, true);
+            var fresh = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            Sweep(task, taskRoot, failedSizes, result, true, fresh);
+            PurgeDeleted(task, taskRoot, fresh, result, true);
             PruneAll(taskRoot);
 
             if (diskFull) result.Status = RunStatus.DiskFull;
@@ -430,7 +437,7 @@ namespace RespaldoContable
         }
 
         // Lo que ya no esta en el PC pasa a _Borrados, con la misma estructura. move=false solo cuenta.
-        void Sweep(BackupTask task, string taskRoot, HashSet<long> failedSizes, RunResult result, bool move)
+        void Sweep(BackupTask task, string taskRoot, HashSet<long> failedSizes, RunResult result, bool move, HashSet<string> fresh)
         {
             foreach (SourceFolder source in task.Sources)
             {
@@ -455,6 +462,7 @@ namespace RespaldoContable
                                 + " (" + Now().ToString(StampFormat, CultureInfo.InvariantCulture) + ")" + Path.GetExtension(target));
                         File.Move(L(from), L(target));
                         RemoveEmpty(Path.GetDirectoryName(from), root);
+                        fresh.Add(target.Substring(Path.Combine(taskRoot, DeletedFolder).Length + 1));
                         result.Deleted++;
                         if (result.CopiedFiles.Count < 100) result.CopiedFiles.Add(shown + "  (movido a _Borrados)");
                         Status.Note("→  " + shown + "   (borrado en el PC: movido a _Borrados)");
@@ -656,6 +664,81 @@ namespace RespaldoContable
                 catch (IOException) { }
                 catch (UnauthorizedAccessException) { }
             }
+        }
+
+        // Anota desde cuando esta cada archivo en _Borrados (su fecha de modificacion no sirve:
+        // es la del original) y elimina los que superan el plazo. delete=false solo cuenta.
+        const string DatesFile = "_Borrados.fechas.txt";
+
+        void PurgeDeleted(BackupTask task, string taskRoot, HashSet<string> fresh, RunResult result, bool delete)
+        {
+            if (Cancelled()) return;
+            string list = Path.Combine(taskRoot, DatesFile);
+            var known = new Dictionary<string, DateTime>(StringComparer.OrdinalIgnoreCase);
+            try
+            {
+                if (File.Exists(L(list)))
+                    foreach (string line in File.ReadAllLines(L(list), Encoding.UTF8))
+                    {
+                        string[] parts = line.Split('\t');
+                        DateTime when;
+                        if (parts.Length == 2 && DateTime.TryParseExact(parts[1], StampFormat, CultureInfo.InvariantCulture, DateTimeStyles.None, out when))
+                            known[parts[0]] = when;
+                    }
+            }
+            catch (IOException) { return; }  // sin las fechas no se elimina nada
+
+            string root = Path.Combine(taskRoot, DeletedFolder);
+            var kept = new List<string>();
+            foreach (CopyFile file in Copies(root))
+            {
+                if (Cancelled()) return;  // la lista queda como estaba
+                DateTime since;
+                // Lo que no esta anotado empieza a contar ahora.
+                if (fresh.Contains(file.Rel) || !known.TryGetValue(file.Rel, out since)) since = Now();
+
+                if (KeepDeletedDays > 0 && since < Now().AddDays(-KeepDeletedDays))
+                {
+                    if (!delete) { result.Purged++; continue; }
+                    try
+                    {
+                        string path = Path.Combine(root, file.Rel);
+                        File.SetAttributes(L(path), FileAttributes.Normal);
+                        File.Delete(L(path));
+                        result.Purged++;
+                        Status.Note("✕  " + Path.Combine(DeletedFolder, file.Rel) + "   (eliminado: superó el plazo)");
+                        DeleteVersions(taskRoot, file.Rel);
+                        RemoveEmpty(Path.GetDirectoryName(path), root);
+                        continue;
+                    }
+                    catch (IOException ex) { result.Problems.Add(file.Rel + ": " + ex.Message); }
+                    catch (UnauthorizedAccessException ex) { result.Problems.Add(file.Rel + ": " + ex.Message); }
+                }
+                kept.Add(file.Rel + "\t" + since.ToString(StampFormat, CultureInfo.InvariantCulture));
+            }
+
+            if (!delete || (kept.Count == 0 && !File.Exists(L(list)))) return;
+            try
+            {
+                string temp = list + TempSuffix;
+                File.WriteAllLines(L(temp), kept, Encoding.UTF8);
+                if (File.Exists(L(list))) File.Delete(L(list));
+                File.Move(L(temp), L(list));
+            }
+            catch (IOException) { }
+            catch (UnauthorizedAccessException) { }
+        }
+
+        // Las versiones de un archivo eliminado se van con el, salvo que exista otra copia con su nombre.
+        void DeleteVersions(string taskRoot, string rel)
+        {
+            if (File.Exists(L(Path.Combine(taskRoot, rel)))) return;
+            string dir = Path.Combine(taskRoot, VersionsFolder, Path.GetDirectoryName(rel));
+            if (!Directory.Exists(L(dir))) return;
+            var pattern = VersionPattern(Path.GetFileNameWithoutExtension(rel), Path.GetExtension(rel));
+            foreach (FileInfo version in new DirectoryInfo(L(dir)).GetFiles())
+                if (pattern.IsMatch(version.Name)) version.Delete();
+            RemoveEmpty(dir, Path.Combine(taskRoot, VersionsFolder));
         }
 
         void Commit(string temp, string target, string versionDir)

@@ -406,6 +406,39 @@ static class Tests
         for (int i = 0; i < 2000 && scheduler.RunningTaskId != null; i++) System.Threading.Thread.Sleep(5);
     }
 
+    static void PurgeDeleted()
+    {
+        string src = Dir("Pur"), dst = Dir("PurDst");
+        string file = Path.Combine(src, "sub", "viejo.txt");
+        Write(file, "uno", 60 * 24 * 400);   // modificado hace mas de un año
+        Write(Path.Combine(src, "queda.txt"), "x", 30);
+        var task = Task("T", src);
+        DateTime clock = new DateTime(2026, 1, 1, 9, 0, 0);
+        var engine = new BackupEngine { Now = () => clock, KeepDeletedDays = 30 };
+        engine.Run(task, dst);
+        Write(file, "dos", 60 * 24 * 399);
+        engine.Run(task, dst);
+        File.Delete(file);
+        engine.Run(task, dst);
+        string gone = Path.Combine(dst, "T", BackupEngine.DeletedFolder, "Pur", "sub", "viejo.txt");
+        Check(Exists(gone), "recién borrado se conserva aunque el archivo sea antiguo");
+
+        clock = clock.AddDays(29);
+        engine.Run(task, dst);
+        Check(Exists(gone), "dentro del plazo sigue");
+
+        clock = clock.AddDays(2);
+        engine.KeepDeletedDays = 0;
+        Check(engine.Run(task, dst).Purged == 0 && Exists(gone), "con 0 nunca se elimina");
+
+        engine.KeepDeletedDays = 30;
+        var scan = new BackupEngine { Now = () => clock, KeepDeletedDays = 30, ScanOnly = true }.Run(task, dst);
+        Check(scan.Purged == 1 && Exists(gone), "el cálculo previo avisa sin borrar");
+        RunResult r = engine.Run(task, dst);
+        Check(r.Purged == 1 && !Exists(gone) && Versions(dst, "T") == 0, "vencido el plazo se elimina con sus versiones");
+        Check(!Directory.Exists(Path.GetDirectoryName(gone)) && Exists(Path.Combine(dst, "T", "Pur", "queda.txt")), "no toca lo que sigue en el PC");
+    }
+
     static void Schedules()
     {
         // 2026-12-21 es lunes
@@ -432,7 +465,7 @@ static class Tests
         Directory.CreateDirectory(root);
         try
         {
-            foreach (Action test in new Action[] { CopyAndVersions, Exclusions, ScanAndPause, PowerCut, Migration, Renames, Progress, Retention, LockedAndInterrupted, LongPaths, Disks, Schedules })
+            foreach (Action test in new Action[] { CopyAndVersions, Exclusions, ScanAndPause, PowerCut, PurgeDeleted, Migration, Renames, Progress, Retention, LockedAndInterrupted, LongPaths, Disks, Schedules })
             {
                 Console.WriteLine(test.Method.Name);
                 try { test(); }

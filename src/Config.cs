@@ -76,6 +76,7 @@ namespace RespaldoContable
         public bool Notifications { get; set; }
         public int KeepVersions { get; set; }
         public int KeepDailyDays { get; set; }
+        public int KeepDeletedDays { get; set; }
         public int WarnDays { get; set; }
         public int ReviewMinutes { get; set; }
         public int QuietSeconds { get; set; }

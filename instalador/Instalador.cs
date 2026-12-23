@@ -11,7 +11,7 @@ using Microsoft.Win32;
 [assembly: AssemblyProduct("EasyBackup")]
 [assembly: AssemblyCompany("luiscjm10")]
 [assembly: AssemblyCopyright("Desarrollado por luiscjm10 - github.com/luiscjm10")]
-[assembly: AssemblyVersion("1.0.0.0")]
+[assembly: AssemblyVersion("1.1.0.0")]
 
 namespace RespaldoContable.Instalador
 {
@@ -109,7 +109,7 @@ namespace RespaldoContable.Instalador
             using (RegistryKey key = Registry.LocalMachine.CreateSubKey(UninstallKey))
             {
                 key.SetValue("DisplayName", Title);
-                key.SetValue("DisplayVersion", "1.0");
+                key.SetValue("DisplayVersion", "1.1");
                 key.SetValue("Publisher", "luiscjm10");
                 key.SetValue("URLInfoAbout", "https://github.com/luiscjm10");
                 key.SetValue("InstallLocation", InstallDir);

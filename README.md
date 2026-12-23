@@ -2,6 +2,12 @@
 
 Copias de seguridad automáticas para Windows 10 y 11: elige carpetas, un disco de destino, y la app las copia en segundo plano.
 
+## Descargar
+
+**[Descargar la última versión](https://github.com/luiscjm10/EasyBackup/releases/latest/download/Instalar-EasyBackup.exe)** · [Todas las versiones](https://github.com/luiscjm10/EasyBackup/releases)
+
+El instalador no está firmado, así que Windows puede mostrar un aviso de SmartScreen la primera vez.
+
 ## Qué hace
 
 - Copia manual, programada o automática al detectar cambios.
@@ -34,6 +40,21 @@ Para ejecutar las pruebas:
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File .\build.ps1 -Pruebas
 ```
+
+## Publicar una versión
+
+1. Cambia el número en `src/App.cs` e `instalador/Instalador.cs`.
+2. Sube los cambios y crea la etiqueta, por ejemplo para la 1.1:
+
+```powershell
+git tag v1.1
+```
+
+```powershell
+git push origin v1.1
+```
+
+GitHub compila, pasa las pruebas y publica el instalador en Releases.
 
 ## Créditos
 

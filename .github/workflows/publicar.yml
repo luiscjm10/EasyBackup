@@ -1,0 +1,35 @@
+# Al subir una etiqueta v1.0, v1.1... compila, prueba y publica el instalador en Releases.
+name: Publicar version
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  publicar:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Comprobar que la etiqueta coincide con la version del programa
+        shell: powershell
+        run: |
+          $version = [regex]::Match((Get-Content src\App.cs -Raw), 'AssemblyVersion\("(\d+\.\d+)').Groups[1].Value
+          if ("v$version" -ne $env:GITHUB_REF_NAME) { throw "La etiqueta es $env:GITHUB_REF_NAME y el programa dice $version" }
+
+      - name: Pruebas
+        shell: powershell
+        run: ./build.ps1 -Pruebas
+
+      - name: Compilar
+        shell: powershell
+        run: ./build.ps1
+
+      - name: Publicar
+        shell: powershell
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create $env:GITHUB_REF_NAME bin/Instalar-EasyBackup.exe --title "EasyBackup $env:GITHUB_REF_NAME" --generate-notes

@@ -59,3 +59,7 @@ GitHub compila, pasa las pruebas y publica el instalador en Releases.
 ## Créditos
 
 Desarrollado por [luiscjm10](https://github.com/luiscjm10).
+
+## Licencia
+
+[MIT](LICENSE): puedes usar, modificar y distribuir el código conservando el aviso de autor. Se entrega sin garantía.
